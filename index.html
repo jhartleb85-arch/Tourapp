@@ -110,7 +110,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 const MAXH=5.5;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=159;
+const APPV=160;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -194,13 +194,13 @@ const HOLC={};function holidays(y){if(HOLC[y])return HOLC[y];const E=easter(y),o
  add(new Date(y,0,1),"Neujahr");add(addD(E,-2),"Karfreitag");add(addD(E,1),"Ostermontag");add(new Date(y,4,1),"Tag der Arbeit");add(addD(E,39),"Christi Himmelfahrt");add(addD(E,50),"Pfingstmontag");
  add(new Date(y,9,3),"Tag der Deutschen Einheit");add(new Date(y,9,31),"Reformationstag");add(new Date(y,11,24),"Heiligabend");add(new Date(y,11,25),"1. Weihnachtstag");add(new Date(y,11,26),"2. Weihnachtstag");add(new Date(y,11,31),"Silvester");return HOLC[y]=o}
 function blockReason(d){const s=isoD(d),h=holidays(d.getFullYear())[s];if(h)return h;const b=BLK.find(x=>s>=x.von&&s<=x.bis);return b?(b.grund||"gesperrt"):null}
-function ordList(){const n=tourCount();const o=(ORD||[]).filter(x=>x>=1&&x<=n);for(let i=1;i<=n;i++)if(!o.includes(i))o.push(i);return[...new Set(o)]}
+function ordList(){const n=tourCount();const o=[],seen=new Set();(ORD||[]).forEach(x=>{if(x===0)o.push(0);else if(x>=1&&x<=n&&!seen.has(x)){seen.add(x);o.push(x)}});for(let i=1;i<=n;i++)if(!seen.has(i))o.push(i);return o}
 function prioC(c){const p=plan(c);let v=p.kind=="U"?3:p.dd<-180?2:p.dd<0?1:0;const lim=isoD(addD(today(),21));if((LOG[c.id]||[]).some(e=>e.wv&&!e.done&&e.wvd&&e.wvd<=lim))v+=2;return v}
 function prio(t){return act().filter(c=>c.t==t).reduce((s,c)=>s+prioC(c),0)}
 function sortOrd(){S.set("ta2_ordman",1);const n=tourCount();ORD=[...Array(n)].map((_,i)=>i+1).sort((a,b)=>prio(b)-prio(a)||a-b);SCHC=null;save();renderAll();renderCal();flash("Touren nach Dringlichkeit sortiert: "+ORD.map(x=>"T"+x).join(" → "))}
 function moveOrd(i,d){S.set("ta2_ordman",1);const o=ordList();const j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];ORD=o;SCHC=null;save();renderAll();renderCal()}
 let SCHC=null;function schedTours(){if(!START)return[];const HAS=new Set(act().map(c=>c.t).filter(Boolean)),hk=[...HAS].sort().join(",")+"|"+act().map(c=>c.id+":"+c.t+":"+c.r+(c.noPhone?1:0)+(c.noCall?1:0)+":"+(LOG[c.id]||[]).filter(e=>e.typ=="B").length).join(",")+"|"+WK.length+(WK.map(w=>w.d+w.cid+(w.tour||"")).join("").length);if(SCHC&&SCHC.k==START+JSON.stringify(BLK)+tourCount()+JSON.stringify(ORD)+hk)return SCHC.v;const OL=ordList();const [y,m,dd]=START.split("-").map(Number);let d=new Date(y,m-1,dd),idx=0;const out=[];
- for(let i=0;i<160;i++){const br=blockReason(d);if(br){out.push({d,t:0,skip:br})}else{const pos=idx%12;{const tt=pos<tourCount()&&HAS.has(OL[pos])?OL[pos]:0;out.push({d,t:tt,buf:!tt})}idx++}d=addD(d,7)}
+ for(let i=0;i<160;i++){const br=blockReason(d);if(br){out.push({d,t:0,skip:br})}else{const pos=idx%12;{const tt=pos<OL.length&&HAS.has(OL[pos])?OL[pos]:0;out.push({d,t:tt,buf:!tt})}idx++}d=addD(d,7)}
  dynSched(out,HAS);SCHC={k:START+JSON.stringify(BLK)+tourCount()+JSON.stringify(ORD)+hk,v:out};return out}
 // Ab DYNCUT: jede Tourwoche bekommt die Tour, bei der Besuche am dringendsten sind (Jessica 19.11.)
 const DYNCUT="2026-12-09";
@@ -1233,7 +1233,15 @@ function sprechToday(){if(today().getDay()!=2)return"";return`<div class="card">
 
 function alignTaskTours(){let ch=0;TASK.forEach(t=>{if(!t.done&&t.pt){const n=nextTour(t.pt);if(n){const d=isoD(n);if(d!=t.plan){t.plan=d;ch=1}}}});if(ch)S.set("ta2_task",TASK)}
 function updSyncI(){const el=document.getElementById("synci");if(!el)return;if(!S.get("ta2_sync",0)){el.textContent="";return}const l=S.get("ta2_synclast",""),err=S.get("ta2_syncerr",""),dt=!!S.get("ta2_syncdirty",0);el.textContent=SYNCING?"· ☁️ gleicht ab …":err?"· ⚠️ nicht abgeglichen – antippen":dt?"· ⚠️ noch nicht gesichert – antippen":l?"· ☁️ abgeglichen "+(l.slice(0,10)==isoToday()?l.slice(11,16):dmy(l.slice(0,10)).slice(0,6)):"· ☁️ noch nie abgeglichen"}
-function renderAll(){try{updSyncI()}catch(e){}try{alignTaskTours()}catch(e){}const vv=document.querySelector("#ver");if(vv)vv.textContent="App "+APPV+" · Daten "+Math.max(UPD.v||0,S.get("ta2_updv",0))+" · "+act().length+" aktive Klienten";const A=act().sort(bySur),cur=$("#ziel").value;$("#ziel").innerHTML=`<optgroup label="Feste Orte">${PL.map(p=>`<option value="${p.id}">🏢 ${h(p.n)}</option>`).join("")}</optgroup><optgroup label="Klienten">`+A.filter(hasP).map(c=>`<option value="${c.id}">${h(c.n)} – Tour ${c.t}</option>`).join("")+"</optgroup>";if(cur)$("#ziel").value=cur;
+function compactTours(){const used=[...new Set(C.filter(c=>c.on&&+c.t>0).map(c=>+c.t))].sort((a,b)=>a-b);if(!used.length)return;
+ const gap=used.some((t,i)=>t!=i+1);if(!gap){if(tnames.length>used.length){tnames=tnames.slice(0,used.length);S.set("ta2_tnames",tnames);SCHC=null}return}
+ const M={};used.forEach((t,i)=>M[t]=i+1);const mt=t=>M[+t]||0;
+ C.forEach(c=>{if(+c.t>0&&M[+c.t])c.t=M[+c.t]});tnames=used.map(t=>tnames[t-1]||("Tour "+M[t]));
+ TASK.forEach(t=>{if(t.pt)t.pt=mt(t.pt)});
+ const rt=x=>String(x).replace(/\bTour\s*(\d+)\b/g,(m,n)=>M[+n]?"Tour "+M[+n]:m);WK.forEach(w=>{if(w.tour)w.tour=rt(w.tour);if(w.t)w.t=rt(w.t)});
+ if(ORD)ORD=ORD.map(x=>x>0?mt(x):0);S.set("ta2_tadvno",[]);
+ SCHC=null;TADV=null;save();const ch=used.filter(t=>M[t]!=t).map(t=>t+"→"+M[t]);if(ch.length)setTimeout(()=>flash("🔢 Touren neu nummeriert: "+ch.join(", ")),600)}
+function renderAll(){try{compactTours()}catch(e){}try{updSyncI()}catch(e){}try{alignTaskTours()}catch(e){}const vv=document.querySelector("#ver");if(vv)vv.textContent="App "+APPV+" · Daten "+Math.max(UPD.v||0,S.get("ta2_updv",0))+" · "+act().length+" aktive Klienten";const A=act().sort(bySur),cur=$("#ziel").value;$("#ziel").innerHTML=`<optgroup label="Feste Orte">${PL.map(p=>`<option value="${p.id}">🏢 ${h(p.n)}</option>`).join("")}</optgroup><optgroup label="Klienten">`+A.filter(hasP).map(c=>`<option value="${c.id}">${h(c.n)} – Tour ${c.t}</option>`).join("")+"</optgroup>";if(cur)$("#ziel").value=cur;
  $("#places").innerHTML=PL.map(p=>`<div class="c"><div><div class="n">${h(p.n)}</div><div class="m">${h(p.a)}</div></div><button class="btn g" onclick="delPlace('${p.id}')">entfernen</button></div>`).join("");
  SCHC=null;renderHeute();if(VIEW=='todo')renderTodo();if(VIEW=='zeit')renderZeit();renderWoche();renderKlist();renderKlient();renderMehr();renderGo();renderTour();renderDue();renderData();renderArchiv();renderProt();renderSprech();renderStat();renderZeit();renderWirt()}
 async function geoAll(){const b=$("#geo");b.disabled=true;const done=new Map();let ok=0,fail=[];const A=act().filter(c=>c.t>0);
