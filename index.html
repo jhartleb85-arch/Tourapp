@@ -110,7 +110,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 const MAXH=5.5;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=169;
+const APPV=170;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -829,7 +829,7 @@ function renderKlient(){const c=C.find(x=>x.id==KSEL);if(!c){$("#klient").innerH
  const einr=(c.n.match(/\(([^)]*)\)$/)||[,""])[1];
  $("#klient").innerHTML=`<div class="kh"><button class="back" onclick="show('klienten')">‹ Klienten</button><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h1>${h(c.n.replace(/ \([^)]*\)$/,""))}</h1><button class="hbtn" style="min-width:44px;padding:0 10px;font-size:17px" aria-label="Klientendaten bearbeiten" onclick="fillForm(C.find(x=>x.id==${c.id}));show('data')">✏️</button></div>
   <div class="sub">${c.t?"Tour "+c.t:"ohne Tour"} · ${c.e=="E"?h(einr||"Einrichtung"):"Wohnung"} · ${RT[c.r][0]}</div>
-  <div style="margin-top:10px"><span class="tag ${p.cls}" style="margin-left:0">${h(p.txt)}</span>${p.nt&&p.kind!="B"?`<span class="tag tel">Tour ${c.t} · ${fmt(p.nt)}</span>`:""}</div></div>
+  <div style="margin-top:10px"><span class="tag ${p.cls}" style="margin-left:0">${h(p.txt)}</span>${p.nt&&p.kind!="B"&&!/nicht nötig/.test(p.txt)?`<span class="tag tel">Tour ${c.t} · ${fmt(p.nt)}</span>`:""}</div></div>
  <div class="kgrid">${RUN[c.id]?`<button class="kbtn run" onclick="openDlg(${c.id},'B')">${ic.b}Beenden</button>`:`<button class="kbtn p" onclick="logC(${c.id},'B')">${ic.b}Besuch</button>`}
   <button class="kbtn" onclick="logC(${c.id},'A')"${c.noPhone?' disabled style="opacity:.45"':""}>${ic.a}Anruf</button>
   ${hasP(c)?`<a class="kbtn" target="_blank" href="${nav(c.mq||c.a)}">${ic.n}Navi</a>`:`<button class="kbtn" disabled style="opacity:.45">${ic.n}Navi</button>`}
