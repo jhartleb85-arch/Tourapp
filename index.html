@@ -110,7 +110,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 const MAXH=5.5;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=172;
+const APPV=173;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -285,7 +285,7 @@ function plan0(c){const L=contacts(c).filter(x=>x.typ!="D"),lc=L[0],nt=ntC(c,tod
  if(dd<=CALLW)return{kind:"A",txt:`📞 Anruf fällig${dd<0?" (seit "+(-dd)+" T.)":dd==0?" (heute)":" bis "+fmt(due)}`+(c.t?(nt?` – Tour erst ${fmt(nt)}`:""):need>0?` – oder ☕ ins mobile Büro einladen (noch ${need}× Büro im Jahr)`:" – Büro-Termine für dieses Jahr erfüllt"),cls:"due",dd,nt};
  return{kind:"",txt:`ok · nächster Kontakt bis ${fmt(due)}`+(tel&&nt&&nt<addD(due,-35)?` · Besuch bei Tour ${c.t} am ${fmt(nt)} nicht nötig`:""),cls:"okk",dd,nt}}
 const isDue=c=>plan(c).dd<=14;const CALLW=28;
-function preCalls(){return act().map(c=>[c,plan(c)]).filter(([c,p])=>!c.noPhone&&!c.noCall&&c.r!="H"&&!(p.kind=="A"||p.call)&&p.kind!="U"&&p.dd<=60&&(!p.nt||p.nt>addD(today(),42))).sort((a,b)=>a[1].dd-b[1].dd)}
+function preCalls(){return act().map(c=>[c,plan(c)]).filter(([c,p])=>!c.noPhone&&!c.noCall&&c.r!="H"&&!(p.kind=="A"||p.call)&&p.kind!="U"&&p.kind!="T"&&!nextWK(c)&&p.dd<=60&&(!p.nt||p.nt>addD(today(),42))).sort((a,b)=>a[1].dd-b[1].dd)}
 const status=c=>{const p=plan(c);return `<span class="tag ${p.cls}">${p.txt}</span>`};
 const ARTEN=["Hausbesuch","Besuch Einrichtung","Mobiles Büro","Anruf","Anruf mit Dritten (ohne Klient)","Termin mit Dritten","Wohnungsbegehung / -übergabe","Termin bei Amt / Behörde","Gerichtstermin / Anhörung (ohne Klient)"];const ARTD=new Set(ARTEN.slice(4));
 const typOf=a=>a=="Anruf"?"A":ARTD.has(a)?"D":"B";
