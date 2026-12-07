@@ -107,10 +107,10 @@ const HOMEA=_H&&_H.a?_H.a:"";
 const WP={KOST:[53.565,10.177],KSUED:[53.505,10.060],MASCH:[53.410,9.990],ELB:[53.553,9.900],HORN:[53.556,10.075],A23:[53.640,9.820]};let GENV=null;function GENf(){if(GENV===null){const k=dist(HOME,WP.KOST);GENV=!(k>10&&k<70&&HOME[1]>10.18)}return GENV} // allgemeine Routen, außer Start östlich von Hamburg (Hamburger A1/A24-Logik)
 let RW="a7",MODE="tour";let PICK=new Set(),PB=null,GO=false,LASTZ=null;
 const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],"?":["Rhythmus offen",84]};
-const MAXH=5.5;
+let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=175;
+const APPV=176;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -315,6 +315,7 @@ const WDN=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Sams
 function setupCard(){const hm=(()=>{try{return JSON.parse(localStorage.getItem("ta2_home"))||{}}catch(e){return{}}})();const wd=START?new Date(START+"T00:00").getDay():3;const nT=new Set(act().map(c=>c.t).filter(Boolean)).size;
  return`<div class="card"><h2>🧭 Einrichtung</h2><div class="hint">Testversion ohne Gewähr. Alle Daten bleiben auf diesem Gerät (und, wenn eingeschaltet, verschlüsselt im eigenen Google Drive).</div>
  <label for="su_a">Startadresse (Büro oder Wohnung)</label><input id="su_a" value="${h(hm.a||"")}" placeholder="Straße Nr., PLZ Ort">
+ <label for="su_ts">Tourgröße: bis zu … Personen pro Tour</label><select id="su_ts" onchange="S.set('ta2_tsize',+this.value);TSIZE=+this.value;MAXH=Math.round(TSIZE*0.8*10)/10;SCHC=null;TADV=null;renderAll();flash('Tourgröße: bis '+TSIZE+' Personen (ca. '+String(MAXH).replace('.',',')+' Std. vor Ort). Passende Zusammenlegungen schlägt die Startseite vor.')">${[5,6,7,8,9,10,12].map(n=>`<option value="${n}"${n==TSIZE?" selected":""}>${n} Personen${n==7?" (Standard)":""}</option>`).join("")}</select><div class="hint" style="margin-top:2px">Mehr Personen = weniger, dafür längere Tourtage. Größere Touren: die App schlägt auf der Startseite vor, welche Touren sich zusammenlegen lassen.</div>
  <label for="su_w">Tourtag</label><select id="su_w">${[1,2,3,4,5].map(d=>`<option value="${d}"${d==wd?" selected":""}>${WDN[d]}</option>`).join("")}</select>
  <button class="btn" onclick="setupSave()">Speichern</button><div id="su_s" class="hint"></div>
  <h2 style="margin-top:14px">📥 Klienten aus Excel einlesen</h2><div class="hint">Spalten: Name · Straße · PLZ · Ort · Rhythmus (H/A/E) · telefonisch erreichbar (ja/nein) · Einrichtung (Name, leer = eigene Wohnung) · Notiz. Die Datei wird nur auf diesem Gerät gelesen.</div>
@@ -345,7 +346,7 @@ async function impFile(ev){const f=ev.target.files[0];ev.target.value="";if(!f)r
   if(ex)Object.assign(ex,rec);else C.push({id:++id,t:0,bank:"",on:1,beg:isoToday(),...rec})}
  save();autoTours(false);st.innerHTML=`✓ ${L.length} Klienten eingelesen und auf Touren verteilt.${fail.length?`<br>⚠️ Adresse nicht gefunden (bitte beim Klienten korrigieren): ${h(fail.join(", "))}`:""}`}
 function autoTours(all){const A=act().filter(c=>hasP(c)&&(all||!c.t));if(!A.length){renderAll();return}
- const k=Math.max(1,Math.round(A.length/8));const ang=c=>Math.atan2(c.la-HOME[0],(c.lo-HOME[1])*Math.cos(HOME[0]*Math.PI/180));
+ const k=Math.max(1,Math.round(A.length/TSIZE));const ang=c=>Math.atan2(c.la-HOME[0],(c.lo-HOME[1])*Math.cos(HOME[0]*Math.PI/180));
  const S2=A.slice().sort((a,b)=>ang(a)-ang(b));let gap=0,cut=0;for(let i=0;i<S2.length;i++){const a1=ang(S2[i]),a2=i+1<S2.length?ang(S2[i+1]):ang(S2[0])+2*Math.PI;if(a2-a1>gap){gap=a2-a1;cut=i+1}}const O=S2.slice(cut).concat(S2.slice(0,cut));
  const base=all?0:Math.max(0,...act().filter(c=>c.t&&!A.includes(c)).map(c=>c.t));const names=[...(all?[]:tnames.slice(0,base))];
  for(let j=0;j<k;j++){const grp=O.slice(Math.round(j*O.length/k),Math.round((j+1)*O.length/k));const t=base+j+1;grp.forEach(c=>c.t=t);
