@@ -110,7 +110,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=182;
+const APPV=183;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -209,8 +209,10 @@ function dynSched(out,HAS){const cut=new Date(DYNCUT+"T00:00"),T=[...HAS].sort((
  const lv={};A.forEach(c=>{const L=(LOG[c.id]||[]).filter(e=>e.typ=="B").map(e=>e.d);lv[c.id]=L.sort().pop()||""});
  const fut=WK.filter(w=>w.cid&&!offW(w)&&w.d>=isoToday()).sort((a,b)=>a.d<b.d?-1:1);
  const lvAt=(c,ds)=>{let v=lv[c.id];fut.forEach(w=>{if(w.cid==c.id&&w.d<ds&&w.d>v)v=w.d});return v};
- const urg=(c,ds)=>{if(c.beg&&c.beg>ds)return 0;const l=lvAt(c,ds);const f=l?(new Date(ds+"T00:00")-new Date(l+"T00:00"))/DAY/visInt(c):1.5;return f>=1?Math.min(5,Math.pow(f,1.5)):f>=0.85?0.3:0};
- const lastT={},td=today();out.forEach(x=>{if(x.t&&x.d<cut){lastT[x.t]=x.d;if(x.d>=td){const ds=isoD(x.d);A.filter(c=>c.t==x.t&&urg(c,ds)>0).forEach(c=>{lv[c.id]=ds})}}});
+ const urg=(c,ds)=>{if(c.beg&&c.beg>ds)return 0;const l=lvAt(c,ds);const iv=visInt(c),f=l?((new Date(ds+"T00:00")-new Date(l+"T00:00"))/DAY+7)/iv:1.5;return f>=1?Math.min(5,Math.pow(f,1.5)):0};
+ // wer an einem Tourtag mitgenommen wird: fällig, oder (nur-Besuch-Klienten) seit ≥ 6 Wochen nicht gesehen – so laufen die Besuche einer Tour im Gleichtakt
+ const tookPart=(c,ds)=>{if(urg(c,ds)>0)return true;if(c.beg&&c.beg>ds)return false;if(visInt(c)>91)return false;const l=lvAt(c,ds);return !l||(new Date(ds+"T00:00")-new Date(l+"T00:00"))/DAY>=42};
+ const lastT={},td=today();out.forEach(x=>{if(x.t&&x.d<cut){lastT[x.t]=x.d;if(x.d>=td){const ds=isoD(x.d);A.filter(c=>c.t==x.t&&tookPart(c,ds)).forEach(c=>{lv[c.id]=ds})}}});
  // bereits eingeplante Tour-Tage (z. B. eingeschoben oder per Route eingeplant) zählen als durchgeführte Tour
  const PT={};fut.forEach(w=>{const c=A.find(c=>c.id==w.cid);if(!c)return;(PT[w.d]=PT[w.d]||{})[c.t]=((PT[w.d]||{})[c.t]||0)+1});
  const PTt=Object.entries(PT).map(([d,m])=>{const t=+Object.entries(m).sort((a,b)=>b[1]-a[1])[0][0];return{d,t,n:m[t]}}).filter(x=>x.n>=2||A.filter(c=>c.t==x.t).length<=2);
@@ -218,7 +220,7 @@ function dynSched(out,HAS){const cut=new Date(DYNCUT+"T00:00"),T=[...HAS].sort((
  out.forEach(x=>{if(x.skip||x.d<cut)return;const ds=isoD(x.d);
   const pl0=WK.find(w=>w.d==ds&&w.tour&&/Tour\s*(\d+)/.test(w.tour)),pp=PTt.find(p=>p.d==ds);const pl=pl0||pp;let best=pl0?+pl0.tour.match(/Tour\s*(\d+)/)[1]:pp?pp.t:0,bs=0;
   if(!best)T.forEach(t=>{if(lastT[t]&&(x.d-lastT[t])/DAY<42)return;if(near(t,x.d))return;const sc=A.filter(c=>c.t==t).reduce((s,c)=>s+urg(c,ds),0);const age=lastT[t]?(x.d-lastT[t])/DAY:999;if(sc>bs+1e-9||(Math.abs(sc-bs)<1e-9&&sc>0&&age>((lastT[best]?(x.d-lastT[best])/DAY:999))))  {best=t;bs=sc}});
-  if(best&&(pl||bs>0)){x.t=best;x.buf=false;x.dyn=1;const did=x.d>=td||A.some(c=>c.t==best&&(LOG[c.id]||[]).some(e=>e.d==ds&&e.typ!="A"));if(did){lastT[best]=x.d;A.filter(c=>c.t==best&&urg(c,ds)>0).forEach(c=>{lv[c.id]=ds})}else x.miss=1}else{x.t=0;x.buf=true}})}
+  if(best&&(pl||bs>0)){x.t=best;x.buf=false;x.dyn=1;const did=x.d>=td||A.some(c=>c.t==best&&(LOG[c.id]||[]).some(e=>e.d==ds&&e.typ!="A"));if(did){lastT[best]=x.d;A.filter(c=>c.t==best&&tookPart(c,ds)).forEach(c=>{lv[c.id]=ds})}else x.miss=1}else{x.t=0;x.buf=true}})}
 function nextTour(t,from){if(!START||!t)return null;const f=from||today();const x=schedTours().find(s=>s.t==t&&s.d>=f);return x?x.d:null}
 function contacts(c){const td=isoToday();return (LOG[c.id]||[]).filter(e=>e.d<=td).slice().sort((a,b)=>a.d<b.d?1:-1)}
 let CALHIDE=S.get("ta2_calhide",[]);const ck=e=>e.d+"|"+(e.v||"")+"|"+e.t;const calEv=()=>{const G=new Set(WK.filter(w=>w.gid).map(w=>w.gid));return(CAL.ev||[]).filter(e=>!CALHIDE.includes(ck(e))&&!(e.gid&&G.has(e.gid)))};
