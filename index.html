@@ -111,7 +111,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=194;
+const APPV=195;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -962,8 +962,8 @@ function taskCard(){const T=openTasks();const lim=isoD(addD(today(),14));const n
  <div class="hint" style="margin:4px 0 6px">In eigenen Worten schreiben – Klient, Bank und „mitnehmen“ erkennt die App und legt es auf die nächste passende Tour.</div>
  ${near.map(t=>taskRow(t)).join("")||'<div class="hint">Nichts offen für die nächsten 14 Tage.</div>'}${later?`<details style="margin-top:8px"><summary class="m" style="cursor:pointer;font-weight:700">🔭 Später geplant (${later}) – antippen</summary>${LT.map(t=>taskRow(t)).join("")}</details>`:""}</div>`}
 function bankTasks(b){const k=bankKey(b.n);if(!k)return"";const T=openTasks().filter(t=>t.bank==k);if(!T.length)return"";return`<div class="m" style="color:var(--warn);font-weight:700;margin-top:2px">📌 ${T.length} Aufgabe${T.length==1?"":"n"}: ${h(T.map(t=>{const c=C.find(x=>x.id==t.cid);return(c?c.n.split(" (")[0]+": ":"")+t.txt}).join(" · "))}</div>`}
-function goTaskCard(z,TM){const ids=new Set([z&&z.id,...(TM||[]).map(c=>c.id)].filter(Boolean));const td=isoToday();const T=openTasks().filter(t=>ids.has(t.cid)||(t.plan&&t.plan<=td));if(!T.length)return"";
- return`<div class="card" style="background:var(--softw)"><h2>🎒 Heute mitnehmen & erledigen (${T.length})</h2>${T.map(t=>taskRow(t,{mini:1})).join("")}<div class="hint">Bank-Aufgaben erscheinen auch unten bei „Banken auf dem Weg“.</div></div>`}
+function goTaskCard(z,TM){rollTasks();const ids=new Set([z&&z.id,...(TM||[]).map(c=>c.id)].filter(Boolean));const td=RDATE&&RDATE>isoToday()?RDATE:isoToday();const T=openTasks().filter(t=>ids.has(t.cid)||!t.plan||t.plan<=td||(t.mit&&t.pt));if(!T.length)return"";
+ return`<div class="card" style="background:var(--softw)"><h2>🎒 Auf dieser Tour mitnehmen & erledigen (${T.length})</h2>${T.map(t=>taskRow(t,{mini:1})).join("")}<div class="hint">Bank-Aufgaben erscheinen auch unten bei „Banken auf dem Weg“.</div></div>`}
 // ---- Heute erledigt ----
 function doneToday(){const td=isoToday(),R=[];C.forEach(c=>(LOG[c.id]||[]).forEach((e,i)=>{if(e.d==td)R.push({t:e.von||(e.ts?e.ts.slice(11,16):""),c,e,i})}));TASK.filter(t=>t.done&&t.dd&&t.dd.slice(0,10)==td).forEach(t=>R.push({t:t.dd.slice(11,16),task:t}));R.sort((a,b)=>(a.t||"99")<(b.t||"99")?-1:1);
  if(!R.length)return`<div class="card hint" style="padding:10px 14px">✅ Heute erledigt: noch nichts – Anrufe, Besuche und Erledigungen erscheinen hier mit Uhrzeit.</div>`;
