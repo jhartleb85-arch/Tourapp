@@ -111,7 +111,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=192;
+const APPV=193;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -316,7 +316,7 @@ const WHO=["Klient selbst","Angehörige","Pflegedienst","Einrichtung","Arzt / Kl
 function whoChips(inp){return`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px">${WHO.map(w=>`<button type="button" class="chip" onclick="whoAdd('${inp}','${w}')">${w}</button>`).join("")}</div>`}
 function whoAdd(inp,w){const el=document.getElementById(inp);if(!el)return;const L=el.value.split(",").map(x=>x.trim()).filter(Boolean);if(!L.includes(w))L.push(w);el.value=L.join(", ");el.dispatchEvent(new Event("input"))}
 function tkRow(pre){return`<div class="${pre}_r" style="border-top:1px dashed var(--line);padding:6px 0"><input class="${pre}_tt" placeholder="z. B. Antrag Schwerbehindertenausweis stellen" style="margin:0 0 4px"><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="date" class="${pre}_td" style="flex:1;min-width:0;margin:0" title="fällig (optional)"><select class="${pre}_tm" style="flex:1;min-width:0;margin:0"><option value="">selbst</option><option value="mit">🎒 auf Tour mitnehmen</option><option value="buero">👩‍💼 fürs Büro</option></select></div></div>`}
-function tkUI(pre){return`<label>✅ Aufgaben daraus (optional)</label><div id="${pre}_tl">${tkRow(pre)}</div><button type="button" class="btn g" style="margin:2px 0 0" onclick="document.getElementById('${pre}_tl').insertAdjacentHTML('beforeend',tkRow('${pre}'))">+ weitere Aufgabe</button><div class="hint">Jede Aufgabe landet unter „Erledigungen“ beim Klienten – ohne Datum legt die App sie auf die nächste passende Tour.</div>`}
+function tkUI(pre){return`<label>✅ Aufgaben daraus (optional)</label><div id="${pre}_tl">${tkRow(pre)}</div><button type="button" class="btn g" style="margin:2px 0 0" onclick="document.getElementById('${pre}_tl').insertAdjacentHTML('beforeend',tkRow('${pre}'))">+ weitere Aufgabe</button><div class="hint">Jede Aufgabe landet unter „Erledigungen“ beim Klienten – ohne Datum legt die App sie auf die nächste Tour.</div>`}
 function tkCollect(pre,cid,lts){let n=0;document.querySelectorAll("."+pre+"_r").forEach(r=>{const tx=(r.querySelector("."+pre+"_tt").value||"").trim();if(!tx)return;tkMake(tx,cid,lts,r.querySelector("."+pre+"_td").value,r.querySelector("."+pre+"_tm").value,n++)});return n}
 function tkMake(tx,cid,lts,d,m,i){const bank=bankOf(tx),mit=m=="mit"||MITW.test(tx);const pl=d?{d,t:0}:suggestPlan(cid||0,bank);TASK.push({id:Date.now()+(i||0),txt:tx,cid:cid||0,bank,mit:mit?1:0,plan:pl.d||"",pt:pl.t||0,done:0,dd:"",ts:nowISO(),buero:m=="buero"?1:0,lts:lts||""})}
 const tkOf=(cid,lts)=>lts?TASK.filter(t=>t.cid==cid&&t.lts==lts):[];
@@ -901,10 +901,10 @@ function clientOf(txt){const words=txt.toLowerCase().split(/[^a-zäöüß-]+/).f
  return bs&&!amb?best:null}
 function bankKey(n){n=(n||"").toLowerCase();return /haspa|sparkasse/.test(n)?"Haspa":(BANKS.find(([k])=>n.includes(k.trim()))||[,""])[1]}
 function nextDue(c){if(!c)return"";if(c.t&&!c.noVisit){const d=ntC(c);if(d)return isoD(d)}const p=plan0(c);if(p&&p.kind=="A"||c.noVisit||!c.t){const dd=p&&typeof p.dd=="number"&&p.dd<900?Math.max(1,p.dd):30;return isoD(addD(today(),dd))}return""}
-function rollTasks(){const td=isoToday();let ch=0;TASK.forEach(t=>{if(t.done||t.inv||t.buero||!t.pt||!t.plan||t.plan>=td)return;const c=C.find(x=>x.id==t.cid);if(!c||!c.t)return;const d=ntC(c);if(d&&isoD(d)>t.plan){t.plan=isoD(d);t.pt=c.t;ch=1}});if(ch)S.set("ta2_task",TASK)}
+function rollTasks(){const td=isoToday();let ch=0;TASK.forEach(t=>{if(t.done||t.inv||t.buero||!t.pt||!t.plan)return;const p=suggestPlan(t.cid||0,t.bank);if(p.d&&p.d!=t.plan){t.plan=p.d;t.pt=p.t;ch=1}});if(ch)S.set("ta2_task",TASK)}
 function suggestPlan(cid,bank){const now=today(),fut=schedTours().filter(x=>x.t&&x.d>=now);const c=C.find(x=>x.id==cid);const own=c&&c.t?nextTour(c.t):null;
  if(bank){const f=fut[0];if(!f)return{d:"",t:0,why:""};if(own&&own-f.d<=7*864e5)return{d:isoD(own),t:c.t,why:`Tour ${c.t} von ${h(c.n.split(" (")[0])}`};return{d:isoD(f.d),t:f.t,why:`nächste Tour – ${bank}-Filialen auf dem Weg`}}
- if(own&&!c.noVisit)return{d:isoD(own),t:c.t,why:`Tour ${c.t} von ${h(c.n.split(" (")[0])}`};const nd=nextDue(c);if(nd)return{d:nd,t:0,why:"nächster Anruf"};return{d:"",t:0,why:"ohne festen Termin"}}
+ const f=fut[0];if(own&&!c.noVisit&&(!f||own-f.d<=7*864e5))return{d:isoD(own),t:c.t,why:`Tour ${c.t} von ${h(c.n.split(" (")[0])}`};if(f)return{d:isoD(f.d),t:f.t,why:`nächste Tour (Tour ${f.t})`};return{d:"",t:0,why:"ohne festen Termin"}}
 function addTask(txt,cidForce){txt=(txt||"").trim();if(!txt)return;const c=cidForce?C.find(x=>x.id==cidForce):clientOf(txt);const bank=bankOf(txt);const mit=MITW.test(txt);const pl=suggestPlan(c?c.id:0,bank);
  const t={id:Date.now(),txt,cid:c?c.id:0,bank,mit:mit?1:0,plan:pl.d,pt:pl.t,done:0,dd:"",ts:nowISO()};TASK.push(t);save();renderAll();
  flash(`Erkannt: ${c?h(c.n.split(" (")[0]):"kein Klient"}${bank?" · 🏦 "+bank:""}${mit?" · 🎒 mitnehmen":""} → ${pl.d?dmy(pl.d)+" ("+pl.why+")":"ohne Termin"}`)}
