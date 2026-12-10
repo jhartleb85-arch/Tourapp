@@ -113,7 +113,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=237;
+const APPV=238;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -167,7 +167,8 @@ async function saveForm(){const n=$("#f_n").value.trim(),a=$("#f_a").value.trim(
  if(a&&(isNew||oldA!==a)){$("#fstat").textContent="Ermittle Lage der Adresse …";const g=await geocode(a);
   if(g){c.la=g[0];c.lo=g[1];c.geo=1}else if(isNew&&!noT){C.pop();$("#fstat").textContent="Adresse nicht gefunden – bitte Schreibweise prüfen (Straße Nr., PLZ Ort). Internet nötig.";return}}
  const oldT=c.t;let info="";const moved=!isNew&&oldA&&oldA!==c.a;const keepSel=$("#f_t").value===String(oldT);
- if(hasP(c)&&($("#f_t").value==="auto"||(moved&&keepSel&&oldT>0))){const s=suggestTour(c);if(s){c.t=s.t;info=moved?(s.t==oldT?`Umzug: bleibt in Tour ${s.t} (${tnames[s.t-1]}) – passt weiterhin am besten.`:`Umzug: automatisch von Tour ${oldT} nach Tour ${s.t} (${tnames[s.t-1]}) verschoben – nächster Klient dort ${s.near.toFixed(1)} km entfernt. Anders gewünscht? Unter „Touren“ das Auswahlfeld ändern.`):`→ automatisch Tour ${s.t} (${tnames[s.t-1]}) zugeordnet: nächster Klient ${s.near.toFixed(1)} km entfernt, Tour danach ca. ${s.hrs.toFixed(1).replace(".",",")} h vor Ort.`}}
+ if(hasP(c)&&moved&&keepSel&&oldT>0&&$("#f_t").value!=="auto"){const s=suggestTour(c);const near=t=>{const L=act().filter(x=>x.t==t&&x.id!=c.id&&hasP(x));return L.length?Math.min(...L.map(x=>dist(P(x),P(c)))):99};const dO=near(oldT);c.t=oldT;if(s&&s.t!=oldT&&s.near<dO-1&&confirm(`Neue Adresse von ${c.n.split(" (")[0]} liegt näher an Tour ${s.t} (${tnames[s.t-1]||""}, ${s.near.toFixed(1).replace(".",",")} km) als an Tour ${oldT} (${dO.toFixed(1).replace(".",",")} km).\n\nIn Tour ${s.t} verschieben?`)){c.t=s.t;info=`Umzug: nach Tour ${s.t} verschoben.`}else info=`bleibt in Tour ${oldT}.`}
+ else if(hasP(c)&&$("#f_t").value==="auto"){const s=suggestTour(c);if(s){c.t=s.t;info=moved?(s.t==oldT?`Umzug: bleibt in Tour ${s.t} (${tnames[s.t-1]}) – passt weiterhin am besten.`:`Umzug: automatisch von Tour ${oldT} nach Tour ${s.t} (${tnames[s.t-1]}) verschoben – nächster Klient dort ${s.near.toFixed(1)} km entfernt. Anders gewünscht? Unter „Touren“ das Auswahlfeld ändern.`):`→ automatisch Tour ${s.t} (${tnames[s.t-1]}) zugeordnet: nächster Klient ${s.near.toFixed(1)} km entfernt, Tour danach ca. ${s.hrs.toFixed(1).replace(".",",")} h vor Ort.`}}
  else c.t=+$("#f_t").value;
  if(AW){AW.a0=c.a;AW.la0=c.la;AW.lo0=c.lo;AW.e0=c.e;delete AW.t0;AW.tchk=0;c.away=AW;c.a=AW.a;if(AW.la!=null){c.la=AW.la;c.lo=AW.lo}c.mq=AW.n+", "+AW.a;c.e="E"}
  save();renderAll();fillForm(null);if(!isNew){KSEL=c.id;renderKlient();show("klient")}
