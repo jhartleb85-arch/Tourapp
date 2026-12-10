@@ -112,7 +112,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=211;
+const APPV=212;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -863,7 +863,7 @@ function renderKlient(){const c=C.find(x=>x.id==KSEL);if(!c){$("#klient").innerH
   t:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>'};
  const einr=(c.n.match(/\(([^)]*)\)$/)||[,""])[1];
  $("#klient").innerHTML=`<div class="kh"><button class="back" onclick="show('klienten')">‹ Klienten</button><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h1>${h(c.n.replace(/ \([^)]*\)$/,""))}</h1></div>
-  <div class="sub">${c.t?"Tour "+c.t:"ohne Tour"} · ${c.e=="E"?h(einr||"Einrichtung"):"Wohnung"} · ${RT[c.r][0]}</div>
+  <div class="sub">${c.t?"Tour "+c.t:"ohne Tour"} · ${c.away?"🏥 derzeit "+h(c.away.n):c.e=="E"?h(einr||"Einrichtung"):"Wohnung"} · ${RT[c.r][0]}</div>
   ${c.away?`<div style="background:var(--softw);border-radius:10px;padding:8px 10px;margin-top:8px"><b>🏥 Derzeit: ${h(c.away.n)}</b><div class="m">${h(c.away.a)}${c.away.bis?" · voraussichtlich bis "+dmy(c.away.bis):""} · Touren planen mit dieser Adresse${c.away.t0!==undefined?` · vorübergehend Tour ${c.t} (sonst Tour ${c.away.t0})`:""}</div><button class="btn g" style="margin:6px 0 0" onclick="awayEnd(${c.id})">🏠 Wieder zu Hause</button> <button class="btn g" style="margin:6px 0 0" onclick="awaySet(${c.id})">✏️ ändern</button></div>`:""}
   <div style="margin-top:10px"><span class="tag ${p.cls}" style="margin-left:0">${h(p.txt)}</span></div>${(()=>{const nd=c.beg&&c.beg>isoToday()?"":nextDue(c);if(!nd||p.txt.includes(dmy(nd).slice(0,5)))return"";const viaT=c.t&&!c.noVisit&&ntC(c)&&isoD(ntC(c))==nd;return`<div class="m" style="margin-top:6px;font-size:15px"><b>Nächster Kontakt:</b> ${viaT?"🚗 Tour "+c.t+" am "+dmy(nd):"📞 Anruf bis "+dmy(nd)}</div>`})()}</div>
  <div class="kgrid">${RUN[c.id]?`<button class="kbtn run" onclick="openDlg(${c.id},'B')">${ic.b}Beenden</button>`:`<button class="kbtn p" onclick="logC(${c.id},'B')">${ic.b}Besuch</button>`}
@@ -878,11 +878,11 @@ function renderKlient(){const c=C.find(x=>x.id==KSEL);if(!c){$("#klient").innerH
   +ksec("te","📅 Geplante Termine",nx?dmy(nx.d).slice(0,6)+(nx.v?" "+nx.v:""):"",false,`${(()=>{const td=isoToday(),re=snRe(c),mi=[c.id,...mates(c).map(m=>m.id)];const L=WK.filter(w=>mi.includes(w.cid)&&w.d>=td).map(w=>({d:w.d,v:w.v,t:w.t,ed:`wkEdit(${w.id})`})).concat(re?calEv().filter(e=>e.d>=td&&re.test(e.t)).map(e=>({d:e.d,v:e.v,t:e.t,ed:`calEdit('${h(ck(e)).replace(/'/g,"\\'")}')`})):[]).sort((a,b)=>(a.d+(a.v||""))<(b.d+(b.v||""))?-1:1);return L.length?`${L.map(x=>`<div class="c" style="padding:6px 0"><div style="min-width:0;flex:1"><div class="n" style="font-size:15px">${dmy(x.d)}${x.v?" · "+x.v:""}</div><div class="m">${h(x.t)}</div></div><button class="btn g" style="margin:0;min-width:44px;padding:0 8px" aria-label="Termin ändern" onclick="${x.ed}">✏️</button></div>`).join("")}`:'<div class="hint">Keine geplanten Termine.</div>'})()}`)
   +ksec("vl","🗂 Kontakte",cnt+" in 12 Mon."+(lastC?" · zuletzt "+dmy(lastC).slice(0,6):""),false,`${histBlock(c,KALL?0:5)}${!KALL&&(LOG[c.id]||[]).length>5?`<button class="btn g" onclick="KALL=1;renderKlient()">Alle ${(LOG[c.id]||[]).length} anzeigen</button>`:""}<button class="btn g" onclick="openDlg(${c.id},'B')">+ Kontakt / Notiz nachtragen</button>`)
   +ksec("sd","👤 Stammdaten","",false,`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;font-size:15px">
-  <div style="grid-column:1/-1"><div class="m">Adresse${c.away?" (derzeit)":""}</div><div class="n">${h(c.a)}</div>${c.away?`<div class="m">Wohnung: ${h(c.away.a0)}</div>`:""}<button class="chip" style="margin-top:4px" onclick="awaySet(${c.id})">🏥 ${c.away?"Aufenthalt ändern":"Vorübergehend woanders?"}</button></div>
+  <div style="grid-column:1/-1"><div class="m">🏠 Wohnt dauerhaft</div><div class="n">${h(c.away?c.away.a0:c.a)}</div>${c.away?`<div class="m" style="margin-top:6px">🏥 Derzeit</div><div class="n">${h(c.away.n)}</div><div class="m">${h(c.away.a)}${c.away.bis?" · bis "+dmy(c.away.bis):""}</div>`:""}<button class="chip" style="margin-top:4px" onclick="awaySet(${c.id})">🏥 ${c.away?"Aufenthalt ändern":"Vorübergehend woanders?"}</button></div>
   ${c.tel?`<div style="grid-column:1/-1"><div class="m">Telefon</div><div class="n"><a href="tel:${h(c.tel.replace(/[^\d+]/g,""))}">${h(c.tel)}</a></div></div>`:""}
   <div><div class="m">Hausbank</div><div class="n">${h(c.bank||"–")}</div></div>
-  <div><div class="m">Tour</div><div class="n">${c.t?"Tour "+c.t+" · "+h(tnames[c.t-1]||""):"ohne Tour"}</div></div>
-  <div><div class="m">Wohnform</div><div class="n">${c.e=="E"?h(einr||"Einrichtung"):"Wohnung"}</div></div>
+  <div><div class="m">Tour</div><div class="n">${c.t?"Tour "+c.t+" · "+h(tnames[c.t-1]||""):"ohne Tour"}</div>${c.away&&c.away.t0!==undefined?`<div class="m">vorübergehend · sonst Tour ${c.away.t0} · ${h(tnames[c.away.t0-1]||"")}</div>`:""}</div>
+  <div><div class="m">Wohnform</div><div class="n">${c.away?(c.away.e0=="E"?h(einr||"Einrichtung"):"Wohnung"):(c.e=="E"?h(einr||"Einrichtung"):"Wohnung")}</div></div>
   <div><div class="m">Betreuung seit</div><div class="n">${c.beg?dmy(c.beg):"–"}</div></div>
   ${c.note?`<div style="grid-column:1/-1"><div class="m">Notiz</div><div class="n" style="white-space:pre-wrap">${h(c.note)}</div></div>`:""}</div>
   <button class="btn g" style="margin-top:10px" onclick="fillForm(C.find(x=>x.id==${c.id}));show('data')">✏️ Bearbeiten</button>`)
