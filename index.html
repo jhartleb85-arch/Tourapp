@@ -54,6 +54,7 @@ h2{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;font-size
 <section id="klist" hidden></section>
 <section id="due" hidden></section>
 <section id="data" hidden>
+ <button class="back" id="f_back" hidden onclick="fBack()">‹ zurück</button>
  <div class="card"><h2 id="fh">Neuen Klienten anlegen</h2>
   <input type="hidden" id="f_id">
   <label>Name</label><input id="f_n" placeholder="z. B. Müller Anna">
@@ -111,7 +112,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=197;
+const APPV=198;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -153,7 +154,7 @@ async function geocode(a){const G=await geoFull(normAdr(a.replace("–","-")));i
  const plz=(a.match(/\b\d{5}\b/)||[])[0];if(plz){const same=C.find(x=>x.a.includes(plz)&&x.geo);if(same)return[same.la,same.lo];try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&country=de&postalcode=${plz}`);const j=await r.json();if(j[0])return[+j[0].lat,+j[0].lon]}catch(e){}}
  return null}
 // ---------- Stammdaten ----------
-function fillForm(c){const ts=document.getElementById("f_ts");if(ts)ts.innerHTML="";$("#fh").textContent=c?"Klient bearbeiten":"Neuen Klienten anlegen";$("#f_id").value=c?c.id:"";
+function fillForm(c){{const bb=document.getElementById("f_back");if(bb){bb.hidden=!c;if(c)bb.textContent="‹ zurück zu "+c.n.split(" (")[0]}}const ts=document.getElementById("f_ts");if(ts)ts.innerHTML="";$("#fh").textContent=c?"Klient bearbeiten":"Neuen Klienten anlegen";$("#f_id").value=c?c.id:"";
  const m=c?c.n.match(/^(.*) \((.*)\)$/):null;$("#f_n").value=c?(m?m[1]:c.n):"";$("#f_einr").value=m?m[2]:"";$("#f_a").value=c?c.a:"";
  $("#f_r").value=c?c.r:"A";$("#f_t").value=c?String(c.t):"auto";$("#f_bank").value=c?c.bank||"":"";$("#f_note").value=c?c.note||"":"";$("#f_tel").value=c?c.tel||"":"";$("#f_bdue").value=c?c.bdue||"":"";$("#f_beg").value=c?c.beg||"":"";$("#f_wf").value=c?c.wf||"":"";$("#f_ml").checked=!!(c&&c.ml);$("#f_nc").checked=!!(c&&c.noCall);$("#f_np").checked=!!(c&&c.noPhone);$("#f_nv").checked=!!(c&&c.noVisit);$("#f_ni").checked=!!(c&&noInv(c));delete $("#f_ni").dataset.set;$("#fstat").textContent="";
  if(c)document.querySelector('[data-t="data"]').click(),$("#f_n").scrollIntoView({behavior:"smooth"})}
@@ -834,6 +835,7 @@ async function awaySet(id){const c=C.find(x=>x.id==id);if(!c)return;const n=(pro
  if(!c.away)c.away={a0:c.a,la0:c.la,lo0:c.lo,mq0:c.mq||"",e0:c.e||""};Object.assign(c.away,{n,a,bis,seit:isoToday()});c.a=a;c.la=g[0];c.lo=g[1];c.mq=n+", "+a;c.e="E";SCHC=null;TADV=null;save();renderAll();flash(`🏥 ${h(c.n.split(" (")[0])}: Touren planen jetzt mit ${h(n)}.`)}
 function awayEnd(id,auto){const c=C.find(x=>x.id==id);if(!c||!c.away)return;const w=c.away;c.a=w.a0;c.la=w.la0;c.lo=w.lo0;c.mq=w.mq0||"";if(!c.mq)delete c.mq;c.e=w.e0||c.e;delete c.away;SCHC=null;TADV=null;save();if(!auto)renderAll();flash(`🏠 ${h(c.n.split(" (")[0])} wieder zu Hause – Touren planen mit ${h(c.a)}.`)}
 function awayCheck(){const td=isoToday();C.filter(c=>c.away&&c.away.bis&&c.away.bis<td).forEach(c=>awayEnd(c.id,1))}
+function fBack(){const id=+($("#f_id").value||0)||KSEL;fillForm(null);if(id){KSEL=id;renderKlient();show("klient")}else show("klienten")}
 let KSEL=null;function openKlient(id){if(KSEL!=id)KOPEN={};KSEL=id;closeDlg();renderKlient();show("klient")}
 let KLM="";function renderKlist(){const q=(($("#kq")||{}).value||"").toLowerCase();const A=act().filter(c=>!q||(c.n+" "+c.a).toLowerCase().includes(q)).sort(bySur);
  const keep=$("#kq")&&document.activeElement==$("#kq");
