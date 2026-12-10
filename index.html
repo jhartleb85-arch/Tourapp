@@ -113,7 +113,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=251;
+const APPV=252;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -213,7 +213,8 @@ let SCHC=null;function schedTours(){if(!START)return[];const HAS=new Set(act().m
  dynSched(out,HAS);SCHC={k:START+JSON.stringify(BLK)+tourCount()+JSON.stringify(ORD)+hk,v:out};return out}
 // Ab DYNCUT: jede Tourwoche bekommt die Tour, bei der Besuche am dringendsten sind (Jessica 19.11.)
 const DYNCUT="2026-12-09";
-function visInt(c){return(c.noPhone||c.noCall||c.r=="H")?91:Math.round(365/(NEED[c.r]||2))}
+// noCall = „regelmäßiger Telefonkontakt“ → Kontakt läuft per Telefon, Besuche nach Soll (nicht alle 3 Monate)
+function visInt(c){return(c.noPhone||c.r=="H")?91:Math.round(365/(NEED[c.r]||2))}
 function dynSched(out,HAS){const cut=new Date(DYNCUT+"T00:00"),T=[...HAS].sort((a,b)=>a-b),A=act().filter(c=>c.t);
  const lv={};A.forEach(c=>{const L=(LOG[c.id]||[]).filter(e=>e.typ=="B").map(e=>e.d);lv[c.id]=L.sort().pop()||""});
  const fut=WK.filter(w=>w.cid&&!offW(w)&&w.d>=isoToday()).sort((a,b)=>a.d<b.d?-1:1);
