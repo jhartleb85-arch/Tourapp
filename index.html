@@ -64,7 +64,7 @@ h2{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;font-size
   <button type="button" class="btn g" onclick="formTourSuggest()">🧭 Passende Tour vorschlagen</button><div id="f_ts"></div>
   <div class="row"><div><label>Hausbank</label><input id="f_bank" placeholder="z. B. Haspa"></div><div><label>Notiz</label><input id="f_note"></div></div>
   <label for="f_tel">Telefon (optional)</label><input id="f_tel" type="tel" inputmode="tel" placeholder="z. B. 040 1234567">
-   <div class="row"><div><label for="f_bdue">Jahresbericht fällig am</label><input type="date" id="f_bdue"></div><div><label for="f_beg">Betreuung seit (Bestellung)</label><input type="date" id="f_beg"></div></div>
+   <div class="row"><div><label for="f_bdue">Jahresbericht fällig am</label><input type="date" id="f_bdue"></div><div><label for="f_beg">Betreuung seit / ab (Bestellung)</label><input type="date" id="f_beg"></div></div><div class="m" style="margin-top:2px">⏳ Datum in der Zukunft = Klient bis dahin <b>inaktiv</b>: keine Touren, Anrufe, Erinnerungen.</div>
   <div class="row"><div><label for="f_wf">Wohnform (Pauschale)</label><select id="f_wf"><option value="">automatisch</option><option value="st">stationär / gleichgestellt</option><option value="am">ambulant / andere</option></select></div><div><label style="display:flex;gap:8px;align-items:center;margin-top:30px;color:var(--ink);font-size:14px"><input type="checkbox" id="f_ml" style="width:auto"> mittellos</label></div></div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="f_nc" style="width:auto"> Regelmäßiger Telefonkontakt – keine Anruf-Erinnerungen</label>
   <label style="display:flex;gap:8px;align-items:center;margin-top:6px;color:var(--ink);font-size:14px"><input type="checkbox" id="f_nv" style="width:auto"> 📞 Nur telefonisch betreut – keine Besuche, nicht auf Touren</label>
@@ -111,7 +111,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=185;
+const APPV=186;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
