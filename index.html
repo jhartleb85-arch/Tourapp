@@ -112,7 +112,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=219;
+const APPV=220;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -175,8 +175,12 @@ const CHKD={N:["Büro: Betreuerausweis an Bank(en) senden","Büro: Krankenkasse 
 const chkList=k=>S.get("ta2_chk"+k,CHKD[k]);
 function chkTasks(k,c){if(!S.get("ta2_chkon",0))return 0;const L=chkList(k);let n=0;L.forEach(x=>{x=x.trim();if(!x)return;const bu=/^büro\s*:/i.test(x);TASK.push({id:Date.now()+n,txt:(k=="N"?"🆕 ":"🕊 ")+x.replace(/^büro\s*:\s*/i,""),cid:c.id,bank:"",mit:0,plan:"",pt:0,done:0,dd:"",ts:nowISO(),buero:bu?1:0});n++});return n}
 function chkEdit(k){$("#dlgc").innerHTML=`<h2>Checkliste ${k=="N"?"Neuaufnahme":"Betreuungsende"}</h2><div class="hint">Eine Aufgabe pro Zeile. Mit <b>„Büro:“</b> davor geht sie an Ihre Mitarbeiterin. Wird beim ${k=="N"?"Anlegen eines neuen Klienten":"Archivieren"} automatisch als To-dos angelegt.</div><textarea id="chk_t" rows="9">${h(chkList(k).join("\n"))}</textarea><button class="btn" onclick="S.set('ta2_chk${k}',$('#chk_t').value.split('\n').map(x=>x.trim()).filter(Boolean));closeDlg();flash('Checkliste gespeichert.')">Speichern</button><button class="btn g" onclick="S.set('ta2_chk${k}',null);closeDlg();flash('Standardliste wiederhergestellt.')">Standard</button><button class="btn g" onclick="closeDlg()">Abbrechen</button>`;$("#dlg").hidden=false}
-function archive(id){const c=C.find(x=>x.id==id);const g=prompt(`${c.n} archivieren.\nGrund (z. B. verstorben, Betreuung beendet, umgezogen):`,"verstorben");if(g===null)return;
- c.on=0;c.why=g;c.end=isoToday();c.sbDone=0;const nA=chkTasks("A",c);save();renderAll();setTimeout(()=>flash(`📄 Erinnerung angelegt: Schlussbericht für ${h(c.n.split(" (")[0])} bis ${dmy(isoD(addD(today(),28)))} (Startseite → Berichte fällig).`),2500);
+function archive(id){const c=C.find(x=>x.id==id);if(!c)return;$("#dlgc").innerHTML=`<h2>🗄 ${h(c.n.split(" (")[0])} ins Archiv</h2><div class="hint">Die Person verschwindet aus Touren, Anrufen und Erinnerungen. Verlauf und Berichte bleiben erhalten; „wieder aktiv“ geht jederzeit unter Klienten → Archiv.</div>
+ <label>Grund</label><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">${["verstorben","Betreuung beendet","Betreuerwechsel","umgezogen"].map(x=>`<button type="button" class="chip" onclick="document.getElementById('ar_g').value='${x}'">${x}</button>`).join("")}</div><input id="ar_g" value="" placeholder="Grund eingeben oder oben antippen">
+ <label for="ar_d">Ende der Betreuung</label><input id="ar_d" type="date" value="${isoToday()}">
+ <div><button class="btn w" onclick="archiveDo(${c.id})">🗄 Archivieren</button><button class="btn g" onclick="closeDlg()">Abbrechen</button></div>`;$("#dlg").hidden=false}
+function archiveDo(id){const c=C.find(x=>x.id==id);const g=($("#ar_g").value||"").trim()||"Betreuung beendet",ed=$("#ar_d").value||isoToday();closeDlg();
+ c.on=0;c.why=g;c.end=ed;c.sbDone=0;const nA=chkTasks("A",c);save();KSEL=null;show("klienten");renderAll();setTimeout(()=>flash(`📄 Erinnerung angelegt: Schlussbericht für ${h(c.n.split(" (")[0])} bis ${dmy(isoD(addD(today(),28)))} (Startseite → Berichte fällig).`),2500);
  if(!c.t){flash(`🕊 ${h(c.n)} archiviert (${h(g)}).`);return}
  const o=optimize(c.t);flash(`🕊 ${h(c.n)} archiviert (${h(g)}). Tour ${c.t} neu optimiert: jetzt ${o.pers} Pers., ca. ${o.hrs.toFixed(1).replace(".",",")} h vor Ort.${o.hrs<3&&o.pers?" Die Tour ist jetzt schwach ausgelastet – „Touren ausgleichen“ zeigt Vorschläge.":""}`)}
 function restore(id){const c=C.find(x=>x.id==id);c.on=1;delete c.why;delete c.end;save();renderAll();flash(`${h(c.n)} wieder aktiv (Tour ${c.t}).`)}
