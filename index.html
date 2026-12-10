@@ -111,7 +111,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=189;
+const APPV=190;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -894,9 +894,11 @@ function clientOf(txt){const words=txt.toLowerCase().split(/[^a-zäöüß-]+/).f
  act().forEach(c=>{const toks=c.n.toLowerCase().split(/[^a-zäöüß-]+/).filter(w=>w.length>=4);let s=0;words.forEach(w=>{if(toks.some(t=>t==w||(w.length>=5&&t.startsWith(w))))s++});if(s>bs){bs=s;best=c;amb=false}else if(s&&s==bs)amb=true});
  return bs&&!amb?best:null}
 function bankKey(n){n=(n||"").toLowerCase();return /haspa|sparkasse/.test(n)?"Haspa":(BANKS.find(([k])=>n.includes(k.trim()))||[,""])[1]}
+function nextDue(c){if(!c)return"";if(c.t&&!c.noVisit){const d=ntC(c);if(d)return isoD(d)}const p=plan0(c);if(p&&p.kind=="A"||c.noVisit||!c.t){const dd=p&&typeof p.dd=="number"&&p.dd<900?Math.max(1,p.dd):30;return isoD(addD(today(),dd))}return""}
+function rollTasks(){const td=isoToday();let ch=0;TASK.forEach(t=>{if(t.done||t.inv||t.buero||!t.pt||!t.plan||t.plan>=td)return;const c=C.find(x=>x.id==t.cid);if(!c||!c.t)return;const d=ntC(c);if(d&&isoD(d)>t.plan){t.plan=isoD(d);t.pt=c.t;ch=1}});if(ch)S.set("ta2_task",TASK)}
 function suggestPlan(cid,bank){const now=today(),fut=schedTours().filter(x=>x.t&&x.d>=now);const c=C.find(x=>x.id==cid);const own=c&&c.t?nextTour(c.t):null;
  if(bank){const f=fut[0];if(!f)return{d:"",t:0,why:""};if(own&&own-f.d<=7*864e5)return{d:isoD(own),t:c.t,why:`Tour ${c.t} von ${h(c.n.split(" (")[0])}`};return{d:isoD(f.d),t:f.t,why:`nächste Tour – ${bank}-Filialen auf dem Weg`}}
- if(own)return{d:isoD(own),t:c.t,why:`Tour ${c.t} von ${h(c.n.split(" (")[0])}`};return{d:"",t:0,why:"ohne festen Termin"}}
+ if(own&&!c.noVisit)return{d:isoD(own),t:c.t,why:`Tour ${c.t} von ${h(c.n.split(" (")[0])}`};const nd=nextDue(c);if(nd)return{d:nd,t:0,why:"nächster Anruf"};return{d:"",t:0,why:"ohne festen Termin"}}
 function addTask(txt,cidForce){txt=(txt||"").trim();if(!txt)return;const c=cidForce?C.find(x=>x.id==cidForce):clientOf(txt);const bank=bankOf(txt);const mit=MITW.test(txt);const pl=suggestPlan(c?c.id:0,bank);
  const t={id:Date.now(),txt,cid:c?c.id:0,bank,mit:mit?1:0,plan:pl.d,pt:pl.t,done:0,dd:"",ts:nowISO()};TASK.push(t);save();renderAll();
  flash(`Erkannt: ${c?h(c.n.split(" (")[0]):"kein Klient"}${bank?" · 🏦 "+bank:""}${mit?" · 🎒 mitnehmen":""} → ${pl.d?dmy(pl.d)+" ("+pl.why+")":"ohne Termin"}`)}
@@ -940,10 +942,10 @@ function bueroCard(){const T=bueroTasks();if(!T.length)return"";const nm=id=>(C.
 function bueroSend(){const T=bueroTasks();if(!T.length)return;const nm=id=>(C.find(c=>c.id==id)||{n:""}).n.split(" (")[0];const g=new Map();T.forEach(t=>{const k=nm(t.cid);if(!g.has(k))g.set(k,[]);g.get(k).push(t.txt.replace(/^[🆕🕊]\s*/u,"")+(t.plan?` (bis ${dmy(t.plan).slice(0,6)})`:""))});
  const s=`Hallo,\n\nhier die Aufgaben fürs Büro (Stand ${dmy(isoToday())}):\n\n`+[...g.entries()].map(([k,L])=>`${k}\n`+L.map(x=>"☐ "+x).join("\n")).join("\n\n")+`\n\nBitte kurz Bescheid geben, wenn erledigt. Danke!\n${((_H&&_H.firma)||"")||""}`;const mark=()=>{T.forEach(t=>t.sent=1);save();renderAll()};
  if(navigator.share)navigator.share({title:"Aufgaben Büro",text:s}).then(()=>{mark();flash("📤 Liste gesendet.")}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(s).then(()=>{mark();flash("Liste kopiert – jetzt in E-Mail oder WhatsApp einfügen.")})}}
-function aufgCard(){tourInvites();const d=today(),td=isoD(d),w7=isoD(addD(d,7)),I=[];
+function aufgCard(){tourInvites();rollTasks();const d=today(),td=isoD(d),w7=isoD(addD(d,7)),I=[];
  TASK.filter(t=>t.inv&&!t.done).forEach(t=>{const c=C.find(x=>x.id==t.cid);I.push({due:td,o:0,h:`<div class="c"><div style="min-width:0"><div class="n">✉️ ${h(t.txt.replace("✉️ Termineinladung versenden: ","Einladung: ").replace(/^✉️\s*/u,""))}</div><div class="m">${c?kl(c):""}</div></div><button class="btn" style="margin:0 2px;min-width:40px;padding:0 8px" aria-label="erledigt" onclick="taskDone(${t.id})">✓</button></div>`})});
  openTasks().forEach(t=>I.push({due:t.plan||"",o:1,h:taskRow(t)}));
- C.forEach(c=>(LOG[c.id]||[]).forEach((e,i)=>{if(e.wv&&!e.done)I.push({due:e.wvd||"",o:2,h:`<div class="c"><div style="min-width:0"><div class="n">📌 ${h(e.wv)}</div><div class="m"><span style="cursor:pointer;text-decoration:underline dotted" onclick="openKlient(${c.id})">${h(c.n.split(" (")[0])}</span>${e.wvd?` · <b style="color:${e.wvd<td?"var(--warn)":"inherit"}">bis ${dmy(e.wvd)}</b>`:" · ohne Datum"}</div></div><button class="btn g" style="margin:0" onclick="wvDone(${c.id},${i})">✓</button></div>`})}));
+ C.forEach(c=>(LOG[c.id]||[]).forEach((e,i)=>{if(e.wv&&!e.done)I.push({due:e.wvd||nextDue(c),o:2,h:`<div class="c"><div style="min-width:0"><div class="n">📌 ${h(e.wv)}</div><div class="m"><span style="cursor:pointer;text-decoration:underline dotted" onclick="openKlient(${c.id})">${h(c.n.split(" (")[0])}</span>${e.wvd?` · <b style="color:${e.wvd<td?"var(--warn)":"inherit"}">bis ${dmy(e.wvd)}</b>`:" · beim nächsten Kontakt"}</div></div><button class="btn g" style="margin:0" onclick="wvDone(${c.id},${i})">✓</button></div>`})}));
  const so=(a,b)=>(a.due<b.due?-1:a.due>b.due?1:a.o-b.o),G1=I.filter(x=>x.due&&x.due<=td).sort(so),G2=I.filter(x=>x.due>td&&x.due<=w7).sort(so),G0=I.filter(x=>!x.due).sort(so),G3=I.filter(x=>x.due>w7).sort(so);
  const sub=(t,L,w)=>L.length?`<div class="n" style="font-size:13px;margin:10px 0 2px;color:${w?"var(--warn)":"var(--mut,#5B6B80)"}">${t} (${L.length})</div>${L.map(x=>x.h).join("")}`:"";
  return`<div class="card" id="td_task"><h2>📋 Aufgaben (${I.length})</h2><div style="display:flex;gap:6px;align-items:center"><input id="tq" style="flex:1;min-width:0;margin:0" placeholder="Neue Aufgabe, z. B. Betreuerausweis für Frau Muster bei Haspa bis Freitag" onkeydown="if(event.key=='Enter'){addTask(this.value);}"><button class="btn" style="flex:0 0 52px;margin:0;padding:0" aria-label="Aufgabe hinzufügen" onclick="addTask(document.getElementById('tq').value)">+</button></div>
