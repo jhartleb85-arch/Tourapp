@@ -110,7 +110,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=180;
+const APPV=181;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -239,7 +239,7 @@ function invSend(id){const t=TASK.find(x=>x.id==id);if(!t)return;const s=invText
  else{location.href="mailto:?subject="+enc("Terminbestätigung")+"&body="+enc(s);setTimeout(()=>{if(confirm("Einladung verschickt? Dann Aufgabe als erledigt markieren."))done()},1500)}}
 const INVLEAD=7;function tourInvites(){if(RO)return;{const b=TASK.length;TASK=TASK.filter(t=>!(t.inv&&!t.done&&t.cid&&String(t.txt).startsWith("✉️")&&(c=>c&&noInv(c))(C.find(c=>c.id==t.cid))));if(TASK.length!=b)save()}const td=today(),lim=addD(td,INVLEAD);let n=0;
  {// Tour verschoben/entfernt: offene Einladungen entfernen, bereits verschickte → Terminänderung mitteilen
-  const ST=schedTours(),ok=(c,ds)=>ST.some(x=>isoD(x.d)==ds&&x.t&&x.t==c.t&&!x.skip),tdS=isoToday();let ch=0;
+  const ST=schedTours(),ok=(c,ds)=>ST.some(x=>isoD(x.d)==ds&&x.t&&x.t==c.t&&!x.skip&&!x.miss),tdS=isoToday();let ch=0;
   TASK.slice().forEach(t=>{if(typeof t.inv!="string"||!t.inv.startsWith("T|"))return;const[,ds,cid]=t.inv.split("|");const c=C.find(x=>x.id==+cid);if(!c||ok(c,ds))return;
    if(!t.done){TASK=TASK.filter(x=>x!==t);ch=1;return}
    if(ds<tdS||t.chg)return;t.chg=1;ch=1;const nx=ntC(c,today());const key="C|"+ds+"|"+c.id;if(TASK.some(x=>x.inv==key))return;
