@@ -112,7 +112,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=232;
+const APPV=233;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -836,7 +836,7 @@ function gTerm(t,ds,v,dur,det){const [Y,M,D]=ds.split("-").map(Number);const[hh,
 function renderWoche(){const mo=monday(WOFF),days=[0,1,2,3,4].map(i=>addD(mo,i)),A=act().map(c=>[c,plan(c)]),nm=c=>c.n.replace(/ \((?!Ehe)[^)]*\)$/,"");const fr=isoD(days[4]),mon=isoD(mo);
  const cafe=PL.filter(p=>/café may|cafe may/i.test(p.n));const nearCafe=c=>hasP(c)&&cafe.some(p=>dist([p.la,p.lo],P(c))<=4);
  let o=`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><button class="btn g" onclick="WOFF--;renderWoche()">◀</button><div style="text-align:center"><div class="n" style="font-size:17px">KW ${kw(mo)}</div><div class="m">${dmy(isoD(mo))} – ${dmy(fr)}</div></div><button class="btn g" onclick="WOFF++;renderWoche()">▶</button></div>`;
- o+=`<div class="hint" style="margin:-4px 4px 10px">Kalenderstand: ${CAL.at?dmy(CAL.at)+(S.get("ta2_calts",0)?", "+hm(new Date(S.get("ta2_calts",0)))+" Uhr":""):"noch nicht abgeglichen"}${gcid()?" · gleicht automatisch ab (alle 2 Std. beim ersten Tippen)":""}${gcid()?` <button class="chip" onclick="calSync()">🔄 jetzt abgleichen</button>`:" – Claude gleicht bei jeder Wochenplanung neu ab (oder Mehr → Kalender-Verbindung)."}</div>`;
+ {const ag=S.get("ta2_calts",0);if(gcid()&&(!ag||Date.now()-ag>6*36e5))o+=`<div class="m" style="margin:-4px 4px 10px">Google-Kalender länger nicht abgeglichen <button class="chip" onclick="calSync()">🔄 jetzt</button></div>`}
  if(WOFF)o+=`<div style="text-align:center;margin:-4px 0 8px"><button class="btn g" onclick="WOFF=0;renderWoche()">zur aktuellen Woche</button></div>`;
  days.forEach((d,i)=>{const ds=isoD(d),hol=holidays(d.getFullYear())[ds],blk=BLK.find(x=>ds>=x.von&&ds<=x.bis),isT=ds==isoToday();
   const items=WK.filter(x=>x.d==ds&&!(!x.cid&&/^🚗\s*Tour\s*\d/.test(x.t||"")&&WK.some(w=>w.d==ds&&w.cid&&!offW(w)))).sort((a,b)=>(a.v||"99")<(b.v||"99")?-1:1);const done=[];if(ds<=isoToday())C.forEach(c=>(LOG[c.id]||[]).forEach(e=>{if(e.d==ds)done.push([c,e])}));
@@ -862,7 +862,7 @@ function renderWoche(){const mo=monday(WOFF),days=[0,1,2,3,4].map(i=>addD(mo,i))
   {const dl=done.filter(([c,e])=>e.typ=="A");if(dl.length)b+=`<div class="m" style="margin-top:6px">📞 Telefonate: ${h(dl.map(([c,e])=>nm(c)+" ("+(e.art||(e.typ=="A"?"Anruf":"Besuch"))+")").join(", "))}</div>`}
   if(ds<isoToday()){o+=`<details class="card" style="opacity:.85"><summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center"><span class="n" style="color:var(--mut)">${d.toLocaleDateString("de-DE",{weekday:"long"})} ${dmy(ds).slice(0,6)} · vorbei</span><span class="m">▸</span></summary>${b||'<div class="m">Bürotag</div>'}</details>`;return}
   o+=`<div class="card"${isT?' id="wd_today"':""} style="${isT?"border:2px solid var(--acc);scroll-margin-top:70px":""}"><div class="c" style="border:0;padding:0 0 6px"><h2 style="margin:0">${d.toLocaleDateString("de-DE",{weekday:"long"})} ${dmy(ds).slice(0,6)}${isT?" · heute":""}</h2><button class="btn g" style="margin:0" onclick="wkAdd('${ds}')">+ Termin</button></div>${b||'<div class="m">Bürotag</div>'}</div>`});
- $("#woche").innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px"><button class="chip" onclick="show('tkal');scrollTo(0,0)">🗓 Tour-Kalender &amp; Urlaub</button><button class="chip" onclick="show('sprech')">☕ Sprechstunde</button></div>`+o}
+ $("#woche").innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px"><button class="chip" onclick="show('tkal');scrollTo(0,0)">🗓 Tour-Kalender &amp; Urlaub</button><button class="chip" onclick="show('sprech')">☕ Sprechstunde</button>${gcid()?`<button class="chip" onclick="calSync()" title="Google-Kalender abgleichen">🔄</button>`:""}</div>`+o}
 // Vorübergehend woanders (Krankenhaus, Kurzzeitpflege …) – Touren orientieren sich an dieser Adresse (Jessica 10.12.)
 function awaySet(id){const c=C.find(x=>x.id==id);if(!c)return;const w=c.away||{};$("#dlgc").innerHTML=`<h2>🏥 ${h(c.n.split(" (")[0])} vorübergehend woanders</h2><div class="hint">Z. B. Krankenhaus, Reha oder Kurzzeitpflege. Touren und Navi fahren dann diese Adresse an – die Wohnung bleibt gespeichert.</div>
  <label for="aw_n">Wo?</label><input id="aw_n" value="${h(w.n||"")}" placeholder="z. B. Asklepios Klinik Altona">
