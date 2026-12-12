@@ -113,7 +113,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=265;
+const APPV=266;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -1401,7 +1401,7 @@ function chkCleanup(){if(S.get("ta2_chkclean",0)||S.get("ta2_chkon",0))return;co
 function hintClamp(){document.querySelectorAll(".hint:not(.clamp):not(.seen)").forEach(e=>{e.classList.add("seen");if(e.textContent.length>110&&!e.querySelector("button,input,select,a,textarea,label"))e.classList.add("clamp")})}
 document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest(".hint.clamp");if(x){x.classList.remove("clamp")}});
 setInterval(hintClamp,700);
-function renderAll(){try{compactTours()}catch(e){}try{awayCheck()}catch(e){}try{chkCleanup()}catch(e){}try{updSyncI()}catch(e){}try{alignTaskTours()}catch(e){}const vv=document.querySelector("#ver");if(vv)vv.textContent="App "+APPV+" · Daten "+Math.max(UPD.v||0,S.get("ta2_updv",0))+" · "+act().length+" aktive Klienten";const A=act().sort(bySur),cur=$("#ziel").value;$("#ziel").innerHTML=`<optgroup label="Feste Orte">${PL.map(p=>`<option value="${p.id}">🏢 ${h(p.n)}</option>`).join("")}</optgroup><optgroup label="Klienten">`+A.filter(hasP).map(c=>`<option value="${c.id}">${h(c.n)} – Tour ${c.t}</option>`).join("")+"</optgroup>";if(cur)$("#ziel").value=cur;
+function renderAll(){setTimeout(()=>{try{renderCal()}catch(e){}},0);try{compactTours()}catch(e){}try{awayCheck()}catch(e){}try{chkCleanup()}catch(e){}try{updSyncI()}catch(e){}try{alignTaskTours()}catch(e){}const vv=document.querySelector("#ver");if(vv)vv.textContent="App "+APPV+" · Daten "+Math.max(UPD.v||0,S.get("ta2_updv",0))+" · "+act().length+" aktive Klienten";const A=act().sort(bySur),cur=$("#ziel").value;$("#ziel").innerHTML=`<optgroup label="Feste Orte">${PL.map(p=>`<option value="${p.id}">🏢 ${h(p.n)}</option>`).join("")}</optgroup><optgroup label="Klienten">`+A.filter(hasP).map(c=>`<option value="${c.id}">${h(c.n)} – Tour ${c.t}</option>`).join("")+"</optgroup>";if(cur)$("#ziel").value=cur;
  $("#places").innerHTML=PL.map(p=>`<div class="c"><div><div class="n">${h(p.n)}</div><div class="m">${h(p.a)}</div></div><button class="btn g" onclick="delPlace('${p.id}')">entfernen</button></div>`).join("");
  SCHC=null;renderHeute();if(VIEW=='todo')renderTodo();if(VIEW=='zeit')renderZeit();renderWoche();renderKlist();renderKlient();renderMehr();renderGo();renderTour();renderDue();renderData();renderArchiv();renderProt();renderSprech();renderStat();renderZeit();renderWirt()}
 async function geoAll(){const b=$("#geo");b.disabled=true;const done=new Map();let ok=0,fail=[];const A=act().filter(c=>c.t>0);
