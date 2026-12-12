@@ -113,7 +113,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=261;
+const APPV=262;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -403,8 +403,8 @@ function openDlg(id,typ,idx){WKDONE=0;const c=C.find(x=>x.id==id);const e=idx!=n
  const von=e?e.von||"":run?hm(new Date(run)):(typ=="A"?nowHM():""),bis=e?e.bis||"":run?nowHM():"";
  $("#dlgc").innerHTML=`<h2>${e?"Kontakt bearbeiten":"Kontakt eintragen"}: ${h(c.n)}</h2>
  <div class="row"><div><label for="k_d">Datum</label><input type="date" id="k_d" value="${e?e.d:isoToday()}" onchange="$('#k_fut').hidden=!(this.value>isoToday())"><div id="k_fut" class="hint" hidden>📅 Datum in der Zukunft → wird als <b>Termin</b> eingeplant, nicht als erledigt.</div></div><div><label for="k_art">Art</label><select id="k_art">${ARTEN.map(a=>`<option${a==art?" selected":""}>${a}</option>`).join("")}</select></div></div>
- <div class="row"><div><label for="k_von">Beginn</label><div class="row" style="flex-wrap:nowrap;gap:4px"><input type="time" id="k_von" value="${von}"><button class="btn g" style="flex:0 0 auto;min-width:0;margin:0" onclick="$('#k_von').value=nowHM()">jetzt</button></div></div>
- <div><label for="k_bis">Ende</label><div class="row" style="flex-wrap:nowrap;gap:4px"><input type="time" id="k_bis" value="${bis}"><button class="btn g" style="flex:0 0 auto;min-width:0;margin:0" onclick="$('#k_bis').value=nowHM()">jetzt</button></div></div></div>
+ <div class="row"><div><label for="k_von">Beginn</label><div class="row" style="flex-wrap:nowrap;gap:4px"><input type="time" id="k_von" value="${von}" style="min-width:0;flex:1 1 auto"><button class="btn g" style="flex:0 0 auto;min-width:0;margin:0;padding:0 10px" onclick="$('#k_von').value=nowHM()">jetzt</button></div></div>
+ <div><label for="k_bis">Ende</label><div class="row" style="flex-wrap:nowrap;gap:4px"><input type="time" id="k_bis" value="${bis}" style="min-width:0;flex:1 1 auto"><button class="btn g" style="flex:0 0 auto;min-width:0;margin:0;padding:0 10px" onclick="$('#k_bis').value=nowHM()">jetzt</button></div></div></div>
  <div class="hint" style="margin:2px 0 4px">Ohne den Klienten persönlich (z. B. Wohnungsbegehung)? Art „Termin mit Dritten“, „Wohnungsbegehung“ o. ä. wählen – steht im Verlauf und im Jahresbericht, zählt aber nicht als persönlicher Kontakt.</div><label for="k_anw">Mit wem gesprochen / anwesend (optional, mehrere möglich)</label><input id="k_anw" list="anw_l" value="${h(e?e.anw||"":"")}" placeholder="z. B. Klient selbst, Tochter, Pflegedienst">${whoChips("k_anw")}<datalist id="anw_l">${anwList().map(x=>`<option value="${h(x)}">`).join("")}</datalist>
  <label for="k_txt">Besprochen</label><textarea id="k_txt" rows="4" placeholder="Stichpunkte – Mikrofon der Tastatur für Spracheingabe nutzen">${h(e?e.txt||"":"")}</textarea>
  ${e&&tkOf(id,e.ts).length?`<div class="m" style="margin-top:6px">✅ Aufgaben aus diesem Kontakt: ${h(tkOf(id,e.ts).map(t=>t.txt+(t.done?" ✓":"")).join(" · "))}</div>`:""}${tkUI("k")}
