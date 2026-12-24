@@ -113,7 +113,7 @@ const RT={H:["immer Hausbesuch",84],A:["2×B + 2×A",182],E:["1×B + 3×A",364],
 let TSIZE=(()=>{try{return +JSON.parse(localStorage.getItem("ta2_tsize"))||7}catch(e){return 7}})(),MAXH=Math.round(TSIZE*0.8*10)/10;
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 RW=S.get("ta2_rw","a7");MODE=S.get("ta2_mode","tour");let C=S.get("ta2_clients",null)||SEED.map(c=>({...c}));
-const APPV=272;
+const APPV=273;
 const UPD=(()=>{try{const p=JSON.parse(localStorage.getItem("ta2_pend"));if(p){localStorage.removeItem("ta2_pend");return p}}catch(e){}return {"v":0}})();
 function applyUpd(){const v=S.get("ta2_updv",0);if(UPD.v<=v)return;let n=0;Object.entries(UPD.tn||{}).forEach(([i,g])=>{tnames[+i-1]=g});
  Object.entries(UPD.c||{}).forEach(([name,u])=>C.filter(x=>name[0]=="="?x.n==name.slice(1):x.n.toLowerCase().includes(name.toLowerCase())).forEach(c=>{
@@ -1362,7 +1362,7 @@ function syncOff(){if(!confirm("Automatische Sicherung auf diesem Gerät ausscha
 function calCard(){const ok=!!gcid();return`<div class="card"><h2>📅 Kalender-Verbindung</h2>${ok?`<div class="hint">Verbunden mit deinem Google-Kalender (nur auf diesem Gerät). Termine werden gelesen, Urlaub/„frei“ sperrt automatisch Touren.</div><button class="btn" onclick="calSync()">🔄 Jetzt abgleichen</button><button class="btn g" onclick="S.set('ta2_gcid','');S.set('ta2_gok',0);GTOK=null;renderAll()">Trennen</button>`:
  `<div class="hint">Einmalig einrichten: Client-ID aus der Google Cloud Console hier einfügen (Anleitung von Claude). Danach liest die App deinen Kalender direkt – ohne Server, nur zwischen diesem Gerät und Google.</div><label for="gcid_in">Google Client-ID</label><input id="gcid_in" placeholder="…apps.googleusercontent.com" value="${GCID0}"><button class="btn" onclick="const v=document.getElementById('gcid_in').value.trim();if(!/apps\\.googleusercontent\\.com$/.test(v)){flash('Bitte die vollständige Client-ID einfügen.');return}S.set('ta2_gcid',v);calSync()">Verbinden</button>`}</div>`}
 // ---- Verschlüsselte Sicherung ----
-const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64=buf=>{const u=new Uint8Array(buf);let t="";for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function pwKey(pw,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function encJSON(obj,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await pwKey(pw,salt);const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(obj)));return{enc:"tourapp-aesgcm-1",salt:b64(salt),iv:b64(iv),data:b64(ct)}}
 async function decJSON(j,pw){const key=await pwKey(pw,unb64(j.salt));const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(j.iv)},key,unb64(j.data));return JSON.parse(new TextDecoder().decode(pt))}
